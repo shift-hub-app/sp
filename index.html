@@ -99,9 +99,21 @@
     if (!frame.getAttribute('src')) return;
     clearTimeout(fallback); fallback = setTimeout(finish, 6000);
   });
+  // GASの画面は枠の中の2〜3段内側の枠で動くため、送り主が自分の枠か、その内側（3段まで）の枠かを見る
+  function isFromApp(src) {
+    function within(w, depth) {
+      if (!w) return false;
+      if (w === src) return true;
+      if (depth >= 3) return false;
+      try { for (var i = 0; i < w.frames.length; i++) { if (within(w.frames[i], depth + 1)) return true; } } catch (err) {}
+      return false;
+    }
+    return !!src && within(frame.contentWindow, 0);
+  }
   window.addEventListener('message', function (e) {
     var ok = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) || (LOCAL && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin));
-    if (!ok || !e.data || typeof e.data !== 'object') return;
+    // googleusercontent.com は他のGASアプリとも共通なので、自分の枠（iframe）から来た合図かも確かめる
+    if (!ok || !e.data || typeof e.data !== 'object' || !isFromApp(e.source)) return;
     if (e.data.type === 'sp-progress' && typeof e.data.value === 'number') setBar(e.data.value * 0.95);
     if (e.data.type === 'sp-ready') finish();
   });
