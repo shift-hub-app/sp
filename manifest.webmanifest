@@ -1,6 +1,6 @@
 {
-  "name": "シフト希望ツール",
-  "short_name": "シフト希望",
+  "name": "SPOシフト",
+  "short_name": "SPOシフト",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
