@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>シフト希望ツール</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="シフト希望">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1e9a3c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --green: #1e9a3c; --green-soft: #e5f5dd; --lime: #a5c41a; --lime-soft: #f3f8d6; --text: #1f2a1c; --muted: #5c6b55; --bg: #f7fbef; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  #splash { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    padding: env(safe-area-inset-top, 0px) 32px env(safe-area-inset-bottom, 0px); background: linear-gradient(160deg, #ffffff 40%, var(--lime-soft)); transition: opacity .45s ease; }
+  #splash.done { opacity: 0; pointer-events: none; }
+  /* ロゴ：読み込みが進むにつれて、薄い・ぼやけた・少し小さい状態から浮き出る */
+  #logo { width: min(300px, 72vw); height: auto; opacity: 0; filter: blur(8px); transform: scale(.92); will-change: opacity, filter, transform; }
+  .meter { width: min(260px, 70vw); height: 8px; border-radius: 4px; background: var(--green-soft); overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, var(--lime), var(--green)); transition: width .25s ease; }
+  #msg { margin: -8px 0 0; min-height: 1.5em; font-size: 14px; color: var(--muted); text-align: center; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  #slow { display: none; flex-direction: column; align-items: center; gap: 10px; }
+  #slow.show { display: flex; }
+  #slow button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--green); color: #fff; font-size: 16px; font-weight: 700; }
+  #slow a { color: var(--green); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .meter span, #splash { transition: none; } #logo { filter: none !important; transform: none !important; } }
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-live="polite">
+  <img id="logo" src="logo.png" alt="SPORESH Fitness">
+  <div class="meter" role="progressbar" aria-label="読み込み中" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fill"></span></div>
+  <p id="msg">読み込み中… 0%</p>
+  <div id="slow">
+    <button type="button" id="retry">もう一度読み込む</button>
+    <a id="direct" href="#" target="_blank" rel="noopener">ブラウザで直接開く</a>
+  </div>
+</div>
+<iframe id="app" title="シフト希望ツール" allow="clipboard-write"></iframe>
+<script>
+  // アプリ（Apps Script）の公開URL。公開（デプロイ）してURLが決まったらここだけ直す
+  var APP_URL = '';
+  // ローカル確認用：localhost で開いた時だけ ?app= で差し替えられる。?delay=秒 で読み込みを遅らせられる
+  var q = new URLSearchParams(location.search);
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (LOCAL && q.get('app')) APP_URL = q.get('app');
+  var DELAY = LOCAL ? Math.min(Number(q.get('delay')) || 0, 30) * 1000 : 0;
+
+  // ホーム画面から開いているか・機種（アプリ側の「ホーム画面に追加する方法」の案内に使う）
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var ua = navigator.userAgent;
+  var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'other';
+
+  var frame = document.getElementById('app'), splash = document.getElementById('splash');
+  var fill = document.getElementById('fill'), bar = fill.parentNode, msg = document.getElementById('msg'), slow = document.getElementById('slow');
+  var logo = document.getElementById('logo');
+  var timer = null, slowTimer = null, fallback = null, start = 0, shown = 0, ready = false;
+
+  function setBar(p) {
+    p = Math.max(shown, Math.min(100, p)); shown = p; // 戻らない
+    fill.style.width = p + '%'; bar.setAttribute('aria-valuenow', Math.round(p));
+    msg.textContent = '読み込み中… ' + Math.round(p) + '%';
+    var e = 1 - Math.pow(1 - p / 100, 3);
+    logo.style.opacity = (0.05 + 0.95 * e).toFixed(3);
+    logo.style.filter = 'blur(' + (8 * (1 - e)).toFixed(2) + 'px)';
+    logo.style.transform = 'scale(' + (0.92 + 0.08 * e).toFixed(3) + ')';
+  }
+  // 実際の進み具合はアプリから届く（sp-progress）。届くまでは時間とともに85%へ近づける
+  function tick() { var t = (Date.now() - start) / 1000; setBar(85 * (1 - Math.exp(-t / 2.5))); }
+  function finish() {
+    if (ready) return; ready = true;
+    clearInterval(timer); clearTimeout(slowTimer); clearTimeout(fallback);
+    setBar(100);
+    setTimeout(function () { splash.classList.add('done'); }, 450); // ロゴが出切ってから消す
+  }
+  function load() {
+    if (!APP_URL) { msg.textContent = '準備中です（アプリのURLがまだ設定されていません）'; return; }
+    ready = false; shown = 0; start = Date.now(); setBar(0); slow.classList.remove('show'); splash.classList.remove('done');
+    clearInterval(timer); clearTimeout(slowTimer); clearTimeout(fallback);
+    timer = setInterval(tick, 150);
+    slowTimer = setTimeout(function () {
+      msg.textContent = '時間がかかっています。電波の良い場所でもう一度お試しください。';
+      slow.classList.add('show');
+    }, 20000);
+    var url = APP_URL + (APP_URL.indexOf('?') < 0 ? '?' : '&') +
+      'src=launcher&standalone=' + (standalone ? 1 : 0) + '&os=' + os + '&t=' + Date.now();
+    document.getElementById('direct').href = APP_URL;
+    setTimeout(function () { frame.src = url; }, DELAY);
+  }
+  // アプリから「準備できた」が届かなくても、枠の読み込み完了から6秒で消す（古い版のアプリでも止まらないように）
+  frame.addEventListener('load', function () {
+    if (!frame.getAttribute('src')) return;
+    clearTimeout(fallback); fallback = setTimeout(finish, 6000);
+  });
+  window.addEventListener('message', function (e) {
+    var ok = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin) || (LOCAL && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin));
+    if (!ok || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'sp-progress' && typeof e.data.value === 'number') setBar(e.data.value * 0.95);
+    if (e.data.type === 'sp-ready') finish();
+  });
+  document.getElementById('retry').addEventListener('click', load);
+  load();
+</script>
+</body>
+</html>
