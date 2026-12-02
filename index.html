@@ -94,10 +94,10 @@
     document.getElementById('direct').href = APP_URL;
     setTimeout(function () { frame.src = url; }, DELAY);
   }
-  // アプリから「準備できた」が届かなくても、枠の読み込み完了から6秒で消す（古い版のアプリでも止まらないように）
+  // アプリから「準備できた」が届かなくても、枠の読み込み完了から15秒で消す（Googleの起動が遅い時は合図まで8秒以上かかることがあるため長めに）
   frame.addEventListener('load', function () {
     if (!frame.getAttribute('src')) return;
-    clearTimeout(fallback); fallback = setTimeout(finish, 6000);
+    clearTimeout(fallback); fallback = setTimeout(finish, 15000);
   });
   // GASの画面は枠の中の2〜3段内側の枠で動くため、送り主が自分の枠か、その内側（3段まで）の枠かを見る
   function isFromApp(src) {
