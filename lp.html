@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPOシフト</title>
+<meta name="description" content="SPORESH Fitness スタッフ専用のシフト希望アプリ。スマホで希望を出して、ホーム画面からいつでも。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* レイアウト：Appleの製品ページ型。大きな見出し → 画面が切り替わる固定のiPhone → 特長のタイル → ホーム画面への追加 → 開くボタン */
+:root {
+  --ink: #1d1d1f;
+  --sub: #6e6e73;
+  --line: #e5e8e0;
+  --bg: #ffffff;
+  --soft: #f5f7f0;
+  --green: #1e9a3c;
+  --green-deep: #137030;
+  --lime: #a5c41a;
+  --lime-soft: #f1f7d4;
+  --yellow: #f6d84a;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro JP", "SF Pro Display", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --ease: cubic-bezier(.22,.8,.24,1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; line-height: 1.6; overflow-x: hidden; }
+a { color: inherit; }
+h1, h2, h3, .lead, .sec-lead, .step p, .tile p { word-break: auto-phrase; }
+.nw { white-space: nowrap; }
+.gutter { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+
+/* 上部の帯 */
+.nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.78); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid rgba(0,0,0,.06); padding-top: env(safe-area-inset-top, 0px); }
+.nav-in { max-width: 1040px; margin: 0 auto; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+.nav img { height: 28px; width: auto; }
+.nav .open { font-size: 13px; font-weight: 600; color: #fff; background: var(--green); border-radius: 999px; padding: 6px 14px; text-decoration: none; }
+
+/* ヒーロー */
+.hero { text-align: center; padding-top: 72px; padding-bottom: 24px; overflow: hidden; }
+.eyebrow { font-size: 15px; font-weight: 600; color: var(--green); letter-spacing: .04em; margin: 0 0 10px; }
+.hero h1 { font-size: clamp(38px, 10.5vw, 96px); line-height: 1.05; letter-spacing: -.02em; margin: 0; font-weight: 800; text-wrap: balance; }
+.hero h1 .grad { background: linear-gradient(100deg, var(--lime) 5%, var(--green) 55%, var(--green-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: clamp(17px, 2.4vw, 24px); color: var(--sub); margin: 18px auto 0; max-width: 32em; text-align: center; text-wrap: balance; }
+.cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 24px; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none; transition: transform .25s var(--ease), background .25s; }
+.btn:active { transform: scale(.97); }
+.btn-main { background: var(--green); color: #fff; }
+.btn-main:hover { background: var(--green-deep); }
+.btn-link { color: var(--green); }
+.btn-link::after { content: "›"; font-size: 22px; line-height: 1; transform: translateY(-1px); }
+.btn:focus-visible, .nav .open:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+/* iPhone の形 */
+.phone { --w: 290px; width: var(--w); aspect-ratio: 9 / 17.5; border-radius: calc(var(--w) * .16); background: #111; padding: calc(var(--w) * .035); box-shadow: 0 40px 80px -30px rgba(19,112,48,.45), 0 18px 40px -20px rgba(0,0,0,.35), inset 0 0 0 2px #2a2a2a; position: relative; max-width: 100%; }
+.phone::before { content: ""; position: absolute; top: calc(var(--w) * .055); left: 50%; transform: translateX(-50%); width: 32%; height: calc(var(--w) * .085); background: #111; border-radius: 999px; z-index: 3; }
+.screen { width: 100%; height: 100%; border-radius: calc(var(--w) * .125); background: #f7fbef; overflow: hidden; position: relative; }
+.hero-phone { margin: 56px auto 0; transform: perspective(1400px) rotateX(18deg) translateY(30px) scale(.94); transform-origin: 50% 0; transition: transform 1.2s var(--ease); }
+.hero-phone.in { transform: perspective(1400px) rotateX(0) translateY(0) scale(1); }
+
+/* 画面の中身（アプリの見た目を再現） */
+.s { position: absolute; inset: 0; padding: 46px 12px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.s.off { opacity: 0; transform: translateY(14px) scale(.98); pointer-events: none; }
+.s .top { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 2px solid var(--lime); }
+.s .top img { height: 16px; width: auto; }
+.s .top b { font-size: 12px; }
+.pill { display: inline-block; font-size: 9.5px; font-weight: 700; color: #5c4700; background: #fff8d6; border: 1px solid var(--yellow); border-radius: 999px; padding: 0 7px; }
+.mini-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.mini-card h4 { margin: 0 0 4px; font-size: 11px; color: var(--green-deep); }
+.name { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.chip { font-size: 9px; font-weight: 700; border-radius: 999px; padding: 0 6px; }
+.chip.ok { background: #e5f4ea; color: #2e7d4f; } .chip.no { background: #eef1ec; color: #6b7a63; }
+.day { display: grid; grid-template-columns: 18px 36px 1fr; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.day:last-child { border-bottom: 0; }
+.day .d { font-weight: 700; text-align: center; }
+.tg { border-radius: 6px; text-align: center; font-weight: 700; font-size: 9.5px; padding: 2px 0; background: #f2f4ef; color: #8a9483; }
+.tg.on { background: #e5f5dd; color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+.tm { font-size: 10px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.sun { color: #d0352f; } .sat { color: #2f6fd6; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal span { aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--line); background: #fff; display: flex; align-items: center; justify-content: center; font-size: 9px; }
+.cal span.h { border: 0; background: none; font-weight: 700; }
+.cal span.off { background: var(--yellow); border-color: #e0bd1c; font-weight: 700; color: #4a3b00; }
+.cal span.w { background: #e5f5dd; border-color: var(--green); color: var(--green); }
+.send { margin-top: auto; background: var(--green); color: #fff; text-align: center; border-radius: 10px; padding: 9px; font-weight: 700; font-size: 12px; }
+.done { text-align: center; padding-top: 6px; }
+.done .mk { width: 58px; height: 58px; border-radius: 50%; background: #e5f5dd; color: var(--green); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; transform: scale(.6); transition: transform .6s var(--ease); }
+.s:not(.off) .done .mk { transform: scale(1); }
+.memo { border-left: 3px solid var(--yellow); }
+
+/* スクロールで画面が切り替わる部分 */
+.story { background: var(--soft); }
+.story-in { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.story-phone { position: sticky; top: 90px; height: calc(100vh - 110px); max-height: 720px; display: flex; align-items: center; justify-content: center; }
+.story-phone .phone { --w: 280px; }
+.steps { padding: 18vh 0; }
+.step { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; opacity: .25; transition: opacity .5s var(--ease); }
+.step.on { opacity: 1; }
+.step .no { font-size: 15px; font-weight: 700; color: var(--green); margin: 0 0 6px; }
+.step h2 { font-size: clamp(30px, 4.2vw, 48px); line-height: 1.15; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.step p { font-size: 18px; color: var(--sub); margin: 14px 0 0; max-width: 24em; }
+
+/* 特長のタイル */
+.tiles-wrap { max-width: 1040px; margin: 0 auto; padding-top: 110px; padding-bottom: 40px; }
+.sec-title { font-size: clamp(32px, 5vw, 56px); line-height: 1.1; text-align: center; margin: 0 0 12px; letter-spacing: -.015em; text-wrap: balance; }
+.sec-lead { text-align: center; color: var(--sub); font-size: 19px; margin: 0 auto 44px; max-width: 30em; }
+.tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.tile { border-radius: 28px; padding: 28px; background: var(--soft); position: relative; overflow: hidden; min-height: 230px; display: flex; flex-direction: column; justify-content: flex-end; }
+.tile .icon + h3, .tile .big-mark + h3 { margin-top: 18px; }
+.tile h3 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; text-wrap: balance; }
+.tile p { margin: 0; color: var(--sub); font-size: 16px; }
+.t1 { grid-column: span 4; background: linear-gradient(135deg, #f1f7d4, #e5f5dd); }
+.t2 { grid-column: span 2; background: #1d1d1f; color: #fff; } .t2 p { color: #b7bdb2; }
+.t3, .t4, .t5 { grid-column: span 2; }
+.t6 { grid-column: span 6; background: linear-gradient(120deg, #137030, #1e9a3c 60%, #a5c41a); color: #fff; min-height: 200px; } .t6 p { color: rgba(255,255,255,.85); }
+.big-mark { position: static; margin-bottom: auto; padding-bottom: 18px; font-size: 54px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.t1 .big-mark { color: var(--green); } .t2 .big-mark { color: var(--yellow); }
+.icon { position: static; margin-bottom: auto; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(19,112,48,.12); }
+.icon svg { width: 24px; height: 24px; }
+.t6 .icon { background: rgba(255,255,255,.18); box-shadow: none; }
+
+/* ホーム画面に追加 */
+.add { max-width: 1040px; margin: 0 auto; padding-top: 110px; padding-bottom: 40px; }
+.add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.add-card { border: 1px solid var(--line); border-radius: 28px; padding: 28px; }
+.add-card h3 { margin: 0 0 14px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.add-card ol { margin: 0; padding-left: 22px; font-size: 17px; }
+.add-card li { margin-bottom: 8px; }
+.home-demo { display: flex; justify-content: center; margin: 40px 0 0; }
+.app-icon { width: 92px; text-align: center; font-size: 13px; color: var(--ink); }
+.app-icon .ic { width: 92px; height: 92px; border-radius: 22px; background: #fff url(icon-512.png) center / cover no-repeat; box-shadow: 0 10px 24px rgba(0,0,0,.14), inset 0 0 0 1px rgba(0,0,0,.05); margin-bottom: 8px; animation: pop 3.6s var(--ease) infinite; }
+@keyframes pop { 0%, 60%, 100% { transform: scale(1); } 70% { transform: scale(1.08) rotate(-2deg); } 80% { transform: scale(.98); } }
+
+/* 最後のCTA */
+.final { text-align: center; padding-top: 120px; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.final h2 { font-size: clamp(36px, 6vw, 72px); line-height: 1.08; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+.final p { color: var(--sub); font-size: 19px; margin: 16px 0 0; }
+.phone-link { display: block; position: relative; width: fit-content; margin: 0 auto; text-decoration: none; border-radius: 48px; }
+.phone-link:focus-visible { outline: 3px solid var(--yellow); outline-offset: 6px; }
+.tap { position: absolute; z-index: 5; left: 50%; bottom: 18%; transform: translateX(-50%); background: var(--green); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 999px; box-shadow: 0 0 0 0 rgba(30,154,60,.5); animation: tap 2.2s var(--ease) infinite; white-space: nowrap; }
+@keyframes tap { 0% { box-shadow: 0 0 0 0 rgba(30,154,60,.45); } 70% { box-shadow: 0 0 0 18px rgba(30,154,60,0); } 100% { box-shadow: 0 0 0 0 rgba(30,154,60,0); } }
+.phone-link:hover .hero-phone.in { transform: perspective(1400px) translateY(-6px) scale(1.01); }
+.url-card { margin: 34px auto 0; max-width: 460px; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; background: var(--surface, #fff); border: 1px solid var(--line); box-shadow: 0 18px 40px -22px rgba(19,112,48,.45); text-decoration: none; color: var(--ink); text-align: left; position: relative; overflow: hidden; transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.url-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(165,196,26,.22) 50%, transparent 70%); transform: translateX(-100%); animation: shine 3.2s var(--ease) infinite; }
+@keyframes shine { 60%, 100% { transform: translateX(100%); } }
+.url-card:hover { transform: translateY(-3px); box-shadow: 0 24px 48px -22px rgba(19,112,48,.55); }
+.url-card:active { transform: scale(.98); }
+.url-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.url-ic { width: 52px; height: 52px; border-radius: 13px; flex-shrink: 0; background: #fff url(icon-512.png) center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.url-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.url-txt b { font-size: 17px; }
+.url-txt span { font-size: 14px; color: var(--sub); overflow-wrap: anywhere; }
+.url-go { display: inline-flex; align-items: center; gap: 4px; background: var(--green); color: #fff; font-weight: 700; font-size: 15px; padding: 8px 14px; border-radius: 999px; flex-shrink: 0; }
+.url-go svg { transition: transform .3s var(--ease); }
+.url-card:hover .url-go svg { transform: translateX(3px); }
+.copy { background: none; border: 0; cursor: pointer; font-family: inherit; }
+.faq { max-width: 720px; margin: 70px auto 0; text-align: left; border-top: 1px solid var(--line); }
+.faq div { padding: 18px 2px; border-bottom: 1px solid var(--line); }
+.faq b { display: block; font-size: 17px; }
+.faq span { color: var(--sub); font-size: 16px; }
+footer { text-align: center; color: var(--sub); font-size: 12px; padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
+
+/* 出てくる動き（ページを開いた時点で読める状態から始める） */
+.rise { opacity: .18; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.rise.in { opacity: 1; transform: none; }
+.tiles .rise:nth-child(2) { transition-delay: .08s; } .tiles .rise:nth-child(3) { transition-delay: .12s; } .tiles .rise:nth-child(4) { transition-delay: .18s; } .tiles .rise:nth-child(5) { transition-delay: .24s; }
+
+@media (max-width: 820px) {
+  .story-in { grid-template-columns: 1fr; gap: 0; }
+  .story-phone { top: 52px; height: 56vh; z-index: 3; background: var(--soft); padding-bottom: 12px; }
+  .story-phone .phone { --w: min(210px, 52vw); }
+  .story .xtra { display: none; }
+  .steps { padding: 0 0 6vh; position: relative; z-index: 1; }
+  .step { min-height: 70vh; justify-content: center; }
+  .step > div { background: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 8px 24px rgba(19,112,48,.08); }
+  .step h2 { font-size: 28px; } .step p { font-size: 16px; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .t1, .t6 { grid-column: span 2; } .t2, .t3, .t4, .t5 { grid-column: span 1; }
+  .tile { min-height: 210px; padding: 22px; border-radius: 22px; } .tile h3 { font-size: 19px; } .tile p { font-size: 14px; }
+  .add-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) { .t2, .t3, .t4, .t5 { grid-column: span 2; } .t3, .t4, .t5 { min-height: 0; } .hero-phone { --w: 250px; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rise, .hero-phone, .s, .step { transition: none !important; opacity: 1 !important; transform: none !important; }
+  .s.off { opacity: 0 !important; }
+  .app-icon .ic, .tap, .url-card::after { animation: none; }
+}
+</style>
+</head>
+<body>
+<header class="nav gutter">
+  <div class="nav-in">
+    <img src="logo.png" alt="SPORESH Fitness">
+    <a class="open" href="https://shift-hub-app.github.io/sp/">開く</a>
+  </div>
+</header>
+
+<section class="hero gutter">
+  <p class="eyebrow rise">SPORESH Fitness スタッフ専用</p>
+  <h1 class="rise">シフト希望は、<br><span class="grad"><span class="nw">スマホで、</span><span class="nw">さっと。</span></span></h1>
+  <p class="lead rise">紙に書いて、写真を撮って、送る。そのひと手間をなくしました。SPOシフトなら、いつでも手元から希望を出せます。</p>
+  <div class="cta-row rise">
+    <a class="btn btn-main" href="https://shift-hub-app.github.io/sp/">SPOシフトを開く</a>
+    <a class="btn btn-link" href="#add">ホーム画面に追加する</a>
+  </div>
+  <a class="phone-link" href="https://shift-hub-app.github.io/sp/" aria-label="SPOシフトを開く"><span class="tap">タップで開く</span>
+  <div class="phone hero-phone" id="hero-phone" aria-hidden="true">
+    <div class="screen">
+      <div class="s">
+        <div class="top"><img src="logo.png" alt=""><b>SPOシフト</b></div>
+        <span class="pill">提出期限 12/18（金）まで</span>
+        <div class="mini-card"><h4>あなたの名前を選んでください</h4>
+          <div class="name"><span>スタッフA</span><span class="chip ok">提出済み</span></div>
+          <div class="name"><span>スタッフB</span><span class="chip no">未提出</span></div>
+          <div class="name"><span>スタッフC</span><span class="chip ok">提出済み</span></div>
+          <div class="name"><span>スタッフD</span><span class="chip no">未提出</span></div>
+          <div class="name"><span>スタッフE</span><span class="chip ok">提出済み</span></div>
+          <div class="name"><span>スタッフF</span><span class="chip no">未提出</span></div>
+          <div class="name" style="border:0"><span>スタッフG</span><span class="chip ok">提出済み</span></div>
+        </div>
+        <div class="mini-card memo"><h4>ホーム画面に追加すると</h4>次からアイコンでひらけます</div>
+      </div>
+    </div>
+  </div>
+  </a>
+</section>
+
+<section class="story gutter" aria-label="使い方">
+  <div class="story-in">
+    <div class="story-phone">
+      <div class="phone" aria-hidden="true">
+        <div class="screen" id="story-screen">
+          <div class="s" data-s="0">
+            <div class="top"><img src="logo.png" alt=""><b>SPOシフト</b></div>
+            <div class="mini-card"><h4>暗証番号</h4><div style="display:flex;gap:6px;justify-content:center;padding:14px 0">
+              <span class="tm" style="font-size:20px;padding:4px 10px">0</span><span class="tm" style="font-size:20px;padding:4px 10px">0</span><span class="tm" style="font-size:20px;padding:4px 10px">0</span><span class="tm" style="font-size:20px;padding:4px 10px">0</span></div>
+              <div style="text-align:center;color:#6e6e73;font-size:10px">はじめは全員 0000。あとで自分の番号に変えられます</div></div>
+            <div class="mini-card"><h4>スタッフB さん</h4><div class="name"><span>12月の希望表</span><span class="chip no">未提出</span></div><div class="name" style="border:0"><span>提出期限</span><span class="pill">12/18（金）</span></div></div>
+            <div class="send">入る</div>
+          </div>
+          <div class="s off" data-s="1">
+            <div class="top"><img src="logo.png" alt=""><b>12月の希望表</b></div>
+            <div class="mini-card"><h4>1. ベースシフト <span style="float:right;color:#1e9a3c;font-weight:600">先月と同じ</span></h4>
+              <div class="day"><span class="d sun">日</span><span class="tg">休み</span><span></span></div>
+              <div class="day"><span class="d">月</span><span class="tg on">出勤</span><span><span class="tm">9:00</span> 〜 <span class="tm">14:00</span></span></div>
+              <div class="day"><span class="d">火</span><span class="tg">休み</span><span></span></div>
+              <div class="day"><span class="d">水</span><span class="tg on">出勤</span><span><span class="tm">9:00</span> 〜 <span class="tm">14:00</span></span></div>
+              <div class="day"><span class="d">木</span><span class="tg">休み</span><span></span></div>
+              <div class="day"><span class="d">金</span><span class="tg on">出勤</span><span><span class="tm">17:00</span> 〜 <span class="tm">22:00</span></span></div>
+              <div class="day"><span class="d sat">土</span><span class="tg on">出勤</span><span><span class="tm">9:00</span> 〜 <span class="tm">17:00</span></span></div>
+            </div>
+          </div>
+          <div class="s off" data-s="2">
+            <div class="top"><img src="logo.png" alt=""><b>12月の希望表</b></div>
+            <div class="mini-card"><h4>3. 休み希望日</h4>
+              <div class="cal">
+                <span class="h sun">日</span><span class="h">月</span><span class="h">火</span><span class="h">水</span><span class="h">木</span><span class="h">金</span><span class="h sat">土</span>
+                <span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span>
+                <span>7</span><span>8</span><span class="w">9</span><span>10</span><span>11</span><span>12</span><span>13</span>
+                <span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
+                <span>21</span><span>22</span><span>23</span><span class="off">24</span><span class="off">25</span><span>26</span><span>27</span>
+                <span>28</span><span>29</span><span>30</span><span class="off">31</span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="mini-card xtra"><h4>2. 他に出勤できる日</h4><div class="name" style="border:0"><span>12/9（水）</span><span><span class="tm">12:00</span> 〜 <span class="tm">20:00</span></span></div></div>
+            <div class="send">送信する</div>
+          </div>
+          <div class="s off" data-s="3">
+            <div class="top"><img src="logo.png" alt=""><b>12月の希望表</b></div>
+            <div class="done"><div class="mk">✓</div><div style="font-weight:800;font-size:15px;margin-top:10px">送信しました</div><div style="color:#6e6e73">提出期限までは何度でも直せます</div></div>
+            <div class="mini-card xtra"><div class="name"><span>ベースシフト</span><b>週 4 日</b></div><div class="name"><span>他に出勤できる日</span><b>1 件</b></div><div class="name" style="border:0"><span>休み希望日</span><b>3 日</b></div></div>
+            <div class="mini-card memo"><h4>管理者からのメモ</h4>24日は早番でお願いできると助かります</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step on" data-step="0"><div><p class="no">1　入る</p><h2>名前を選んで、<br>4桁を入れるだけ。</h2><p>Googleアカウントもアプリのダウンロードも要りません。はじめの暗証番号は 0000。気になる人は、自分の番号に変えられます。</p></div></div>
+      <div class="step" data-step="1"><div><p class="no">2　出せる曜日</p><h2>毎週のパターンは、<br>曜日ごとに。</h2><p>出られる曜日と時間を選びます。15分刻みの選択式なので、書き間違いがありません。「先月と同じ」なら1回のタップで読み込めます。</p></div></div>
+      <div class="step" data-step="2"><div><p class="no">3　休みと追加の日</p><h2>休みたい日は、<br>タップするだけ。</h2><p>カレンダーで休み希望日を選び、ほかに出られる日も足せます。日数の上限はありません。</p></div></div>
+      <div class="step" data-step="3"><div><p class="no">4　送る</p><h2>送ったら、<br>あとは任せて。</h2><p>提出期限までは何度でも直せます。管理者からのメモも、自分の画面に届きます。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="tiles-wrap gutter">
+  <h2 class="sec-title rise">ちょうどいい、が<br>詰まっています。</h2>
+  <p class="sec-lead rise">毎月の希望出しを、もっと気軽に。</p>
+  <div class="tiles">
+    <div class="tile t1 rise"><div class="big-mark">0000</div><h3>はじめは誰でも同じ番号。</h3><p>最初の日から迷わず入れます。自分だけの番号にしたくなったら、自分のページで変えられます。</p></div>
+    <div class="tile t2 rise"><div class="big-mark">期限</div><h3>締め切りが、<span class="nw">いつも見える。</span></h3><p>画面の上に「提出期限」が出るので、うっかり忘れを防げます。</p></div>
+    <div class="tile t3 rise"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1e9a3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div><h3>先月と同じ</h3><p>いつものパターンを1回で。</p></div>
+    <div class="tile t4 rise"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1e9a3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg></div><h3>何度でも直せる</h3><p>期限までなら、予定が変わっても安心。</p></div>
+    <div class="tile t5 rise"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1e9a3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>メモが届く</h3><p>管理者からの連絡が自分の画面に。</p></div>
+    <div class="tile t6 rise"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3><span class="nw">ホーム画面に置けば、</span><span class="nw">アプリと同じ。</span></h3><p>iPhoneでもAndroidでも、アイコンをタップするだけで開きます。PCのデスクトップにも置けます。</p></div>
+  </div>
+</section>
+
+<section class="add gutter" id="add">
+  <h2 class="sec-title rise">ホーム画面に、<br>SPOシフトを。</h2>
+  <p class="sec-lead rise">一度追加すれば、次からはアイコンをタップするだけ。</p>
+  <div class="add-grid">
+    <div class="add-card rise"><h3><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>iPhone</h3>
+      <ol><li>SafariでSPOシフトを開く</li><li>画面下の共有ボタンをタップ</li><li>「ホーム画面に追加」→「追加」</li></ol></div>
+    <div class="add-card rise"><h3><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>Android</h3>
+      <ol><li>ChromeでSPOシフトを開く</li><li>右上の︙をタップ</li><li>「ホーム画面に追加」または「アプリをインストール」</li></ol></div>
+  </div>
+  <div class="home-demo rise" aria-hidden="true"><div class="app-icon"><div class="ic"></div>SPOシフト</div></div>
+</section>
+
+<section class="final gutter">
+  <h2 class="rise">今月の希望、<br>いまのうちに。</h2>
+  <p class="rise">名前を選んで、0000を入れたら、もう始められます。</p>
+  <a class="url-card rise" href="https://shift-hub-app.github.io/sp/">
+    <span class="url-ic" aria-hidden="true"></span>
+    <span class="url-txt"><b>SPOシフト</b><span>shift-hub-app.github.io/sp/</span></span>
+    <span class="url-go" aria-hidden="true">開く<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
+  <div class="cta-row rise"><button class="btn btn-link copy" type="button" id="copy-url" data-url="https://shift-hub-app.github.io/sp/">URLをコピー</button></div>
+  <div class="faq rise">
+    <div><b>お金はかかりますか？</b><span>かかりません。スタッフ専用の無料のツールです。</span></div>
+    <div><b>アプリのダウンロードやアカウント登録は要りますか？</b><span>要りません。URLを開いて、名前と暗証番号で入ります。</span></div>
+    <div><b>期限を過ぎたら？</b><span>自分では直せなくなります。変えたい時は管理者に連絡してください。</span></div>
+    <div><b>暗証番号を忘れたら？</b><span>管理者に聞けば教えてもらえます。</span></div>
+  </div>
+</section>
+<footer class="gutter">SPORESH Fitness ／ SPOシフト</footer>
+
+<script>
+(function () {
+  'use strict';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.rise');
+  // 動きを減らす設定・古いブラウザでは、最初からすべて表示
+  if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); document.getElementById('hero-phone').classList.add('in'); }
+  else {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
+    els.forEach(function (e) { io.observe(e); });
+    requestAnimationFrame(function () { setTimeout(function () { document.getElementById('hero-phone').classList.add('in'); }, 150); });
+    // 念のため：何かで見えないまま残らないよう、3秒後に画面内の要素は表示
+    setTimeout(function () { els.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.top < innerHeight) e.classList.add('in'); }); }, 3000);
+  }
+  // URLをコピー
+  var cp = document.getElementById('copy-url');
+  if (cp) cp.addEventListener('click', function () {
+    var u = cp.dataset.url;
+    function done() { cp.textContent = 'コピーしました'; setTimeout(function () { cp.textContent = 'URLをコピー'; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt('コピーしてください', u); });
+    else window.prompt('コピーしてください', u);
+  });
+  // 使い方：スクロールに合わせて、iPhoneの画面を切り替える
+  var steps = document.querySelectorAll('.step'), screens = document.querySelectorAll('#story-screen .s');
+  function show(i) {
+    steps.forEach(function (s) { s.classList.toggle('on', +s.dataset.step === i); });
+    screens.forEach(function (s) { s.classList.toggle('off', +s.dataset.s !== i); });
+  }
+  if ('IntersectionObserver' in window) {
+    var so = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) show(+e.target.dataset.step); }); }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach(function (s) { so.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>
