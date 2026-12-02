@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPOシフト 管理者ガイド</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+  /* レイアウト：1枚の縦長ページ。上から「はじめに → 毎月の流れ → 困った時 → Q&A検索」 */
+  :root {
+    --bg: #f7fbef; --surface: #ffffff; --text: #1f2a1c; --muted: #5c6b55; --line: #dfe9d3;
+    --green: #1e9a3c; --green-dark: #157a2e; --green-soft: #e5f5dd; --lime: #a5c41a; --lime-soft: #f3f8d6;
+    --yellow: #f6d84a; --yellow-soft: #fff8d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size: 16px; line-height: 1.75; }
+  .wrap { max-width: 760px; margin: 0 auto; padding-block: 0 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { background: var(--surface); border-bottom: 4px solid transparent; border-image: linear-gradient(90deg, var(--lime), var(--green)) 1; }
+  header .wrap { padding-block: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  header img { height: 44px; width: auto; }
+  h1 { margin: 0; font-size: 22px; text-wrap: balance; }
+  .lead { margin: 0; color: var(--muted); font-size: 14px; }
+  h2 { font-size: 19px; margin: 36px 0 10px; display: flex; align-items: center; gap: 10px; text-wrap: balance; }
+  h2 .no { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .url { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .url code { background: var(--lime-soft); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 15px; word-break: break-all; }
+  button { font: inherit; cursor: pointer; }
+  .btn { min-height: 44px; padding: 6px 16px; border-radius: 10px; border: 1px solid var(--green); background: var(--green); color: #fff; font-weight: 700; }
+  .btn:focus-visible, input:focus-visible, .chips button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .fact { background: var(--green-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .fact b { display: block; color: var(--green-dark); font-size: 13px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 8px; }
+  ol.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 10px 52px; position: relative; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--lime-soft); color: var(--green-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  ol.steps b { display: block; }
+  ol.steps span { color: var(--muted); font-size: 14px; }
+  .when { display: inline-block; font-size: 12px; font-weight: 700; color: #5c4700; background: var(--yellow-soft); border: 1px solid var(--yellow); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 1px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+  th { background: var(--lime-soft); color: var(--green-dark); font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  .tablewrap { overflow-x: auto; }
+  .search { position: relative; }
+  .search input { width: 100%; min-height: 52px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 17px; background: var(--surface); color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .chips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--green-dark); min-height: 34px; }
+  .count { font-size: 13px; color: var(--muted); margin: 8px 0; }
+  .qa { display: grid; gap: 8px; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  details[open] { border-color: var(--lime); }
+  summary { cursor: pointer; padding: 12px 14px; font-weight: 700; list-style: none; display: flex; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "Q"; color: var(--green); font-weight: 800; flex-shrink: 0; }
+  details .a { padding: 0 14px 12px 36px; color: var(--text); }
+  details .a p { margin: 0 0 6px; }
+  .cat { font-size: 11px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; margin-left: auto; align-self: center; white-space: nowrap; }
+  mark { background: var(--yellow-soft); color: inherit; padding: 0 1px; border-radius: 2px; }
+  .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 14px; color: var(--muted); font-size: 14px; }
+  .note { font-size: 13px; color: var(--muted); }
+  @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } h1 { font-size: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <img src="logo.png" alt="SPORESH Fitness">
+    <div>
+      <h1>SPOシフト 管理者ガイド</h1>
+      <p class="lead">スタッフの希望を集めて、月シフトを作り、Excelに書き出すまで</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2><span class="no">1</span>はじめに</h2>
+  <div class="card">
+    <div>SPOシフトは、スタッフがスマホで希望を出し、管理者がPCで月シフトを作るためのアプリです。開くのは次のURLだけです。</div>
+    <div class="url"><code id="app-url">https://shift-hub-app.github.io/sp/</code><button class="btn" type="button" id="copy-url">URLをコピー</button></div>
+    <div class="facts">
+      <div class="fact"><b>管理者の入り方</b>画面上部の「管理者」→ 4桁のPIN（別にお伝えします）</div>
+      <div class="fact"><b>スタッフの入り方</b>名前を選び、暗証番号（はじめは全員 0000）</div>
+      <div class="fact"><b>Googleアカウント</b>管理者もスタッフも要りません</div>
+    </div>
+  </div>
+
+  <h2><span class="no">2</span>毎月の流れ</h2>
+  <ol class="steps">
+    <li><b>希望表リセット<span class="when">受付を始める時</span></b><span>①希望の回収 →「希望表リセット」。前の月の希望が空になり、全員が「未提出」に戻ります。前の月の分は、スタッフの「先月と同じ」で読み込めます</span></li>
+    <li><b>対象月と提出期限を決める</b><span>設定 → 対象月（例 2027-01）。①希望の回収 → 提出期限。期限はスタッフの画面の上に出て、期限の翌日からスタッフは直せなくなります</span></li>
+    <li><b>提出状況を見る<span class="when">期限まで</span></b><span>一覧と「未提出」の数で確かめ、出していない人に声をかけます。電話などで聞いた希望は、その人の行を押して代わりに入力できます</span></li>
+    <li><b>確認する</b><span>その人の行 → 状態（確認済み・要連絡）、タグ、メモ。メモは本人の画面に「管理者からのメモ」として出ます</span></li>
+    <li><b>月シフトに反映する<span class="when">期限の後</span></b><span>②月シフト →「反映」。希望が日付ごとに入ります（曜日のベース → 他に出勤できる日 → 休み希望日は「公」）</span></li>
+    <li><b>微調整する</b><span>マスを直接直します（9:00／9.00／9／公／有）。⇤全部戻る・↶一つ戻る・↷一つ進む。公休数が労通休みと合わない人には ✕ が付きます。有給は「有」と入れます</span></li>
+    <li><b>Excelに書き出す</b><span>「Excelに書き出す」→ 月シフト_年-月.xlsx。今のExcelの「月シフト」の A3 を選び、「値として貼り付け」。「シフト」シートが今まで通りできます</span></li>
+  </ol>
+  <p class="note">スタッフにURLを配るのは最初の1回だけです（①の「配布用URLをコピー」→ LINEに貼る）。</p>
+
+  <h2><span class="no">3</span>困った時</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>こんな時</th><th>どうする</th></tr></thead>
+      <tbody>
+        <tr><td>スタッフが暗証番号を忘れた</td><td>①の一覧でその人を押す →「管理項目・状態」で番号を見て伝える。または「0000に戻す」</td></tr>
+        <tr><td>入社・退職</td><td>設定 → 名簿で追加・休止。管理番号（1〜10は社員枠）を決める</td></tr>
+        <tr><td>期限後に希望を変えたいと言われた</td><td>管理者がその人の行から代わりに直す</td></tr>
+        <tr><td>管理者のPINを忘れた</td><td>アプリの持ち主（専用Googleアカウント）に確かめてもらう</td></tr>
+        <tr><td>「ほかの人が保存中です」と出た</td><td>数秒待ってからもう一度</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2><span class="no">4</span>Q&amp;Aを検索</h2>
+  <div class="search">
+    <label for="q" class="note">知りたいことを、ふだんの言葉で入れてください（例：暗証番号を忘れた、休みを入れたい）</label>
+    <input id="q" type="search" placeholder="例：有給はどこで入れる？" autocomplete="off">
+  </div>
+  <div class="chips" id="chips"></div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="qa" id="qa"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // Q&A（カテゴリ・質問・答え・言い換え）。ここに足せば検索に出る
+  var QA = [
+    ['はじめに', 'URLはどこ？どうやって開く？', 'https://shift-hub-app.github.io/sp/ を開きます。管理者もスタッフも同じURLです。', 'アドレス リンク 開き方 起動 アクセス サイト'],
+    ['はじめに', 'Googleアカウントは必要？', '要りません。管理者はPIN、スタッフは名前と暗証番号で入ります。', 'ログイン アカウント gmail 登録'],
+    ['はじめに', 'スマホのホーム画面やPCのデスクトップに置ける？', '置けます。iPhoneは共有ボタン →「ホーム画面に追加」、Androidは︙ →「ホーム画面に追加」。PCはChromeやEdgeの「アプリとしてインストール」で、デスクトップに「SPOシフト」のアイコンができます。', 'アイコン ショートカット インストール 追加 デスクトップ'],
+    ['はじめに', '管理者の画面にはどう入る？', '画面上部の「管理者」を押し、4桁のPINを入れます。PINは別にお伝えします。', 'PIN パスワード 入り方 ログイン 管理画面'],
+    ['はじめに', 'スタッフにはどうやって配る？', '①希望の回収 →「配布用URLをコピー」を押し、LINEに貼って送ります。配るのは最初の1回だけで、毎月は要りません。', '配布 共有 送る LINE 知らせる 案内'],
+    ['毎月', '毎月の受付はどう始める？', '①希望の回収 →「希望表リセット」で全員を未提出に戻し、設定で対象月、①で提出期限を決めます。', '始め方 開始 新しい月 リセット 受付'],
+    ['毎月', '提出期限はどう決める？過ぎたらどうなる？', '①希望の回収 → 提出期限で日付を選びます。スタッフの画面の上に出ます。期限の翌日からスタッフは見るだけになり、直せるのは管理者だけです。', '締め切り 締切 期限 いつまで 過ぎた'],
+    ['毎月', '対象月を変えたい', '設定 → 対象月で変えます。希望は前の月のままなので、新しい月の受付なら「希望表リセット」もしてください。', '月 年月 来月 翌月 対象'],
+    ['毎月', '誰が出していないか知りたい', '①希望の回収の上の「未提出」の数字を押すと、出していない人だけが一覧に出ます。', '未提出 出してない 提出状況 催促 確認'],
+    ['毎月', '「反映」とは？何が起きる？', '②月シフトの「反映」で、出された希望が日付ごとに入ります。順番は、曜日のベースシフト → 他に出勤できる日 → 休み希望日（公）です。未提出の人の行は空のままです。', '反映 自動 入力 月シフト 作る'],
+    ['毎月', 'もう一度「反映」したら、直したマスは消える？', '「直したマスは残す」を選べば消えません。「すべて入れ直す」を選ぶと、直した所も希望の通りに戻ります。', '再反映 上書き 消える 残す やり直し'],
+    ['毎月', '操作を間違えた。元に戻したい', '②月シフトの「反映」の左にある ↶（一つ戻る、Ctrl+Z）、↷（一つ進む、Ctrl+Y）、⇤（全部戻る＝反映する前）を使います。', '戻す 取り消し アンドゥ 間違えた 元に戻す'],
+    ['毎月', 'Excelにはどう書き出す？', '②月シフト →「Excelに書き出す」で 月シフト_年-月.xlsx ができます。今のExcelの「月シフト」の A3 を選び、「値として貼り付け」すると、「シフト」シートが今まで通りできます。', 'エクセル xlsx ダウンロード 出力 書き出し 貼り付け'],
+    ['毎月', 'Excelの時刻が「12.45」になっている', '今のExcelと同じ書き方です（12:45 → 12.45、9:00 → 9）。数値で入るので、今のExcelの式がそのまま動きます。', '時間 時刻 表示 ドット 小数'],
+    ['シフト', '休み（公休）を入れたい', '②月シフトのマスに「公」と入れます。スタッフが出した休み希望日は、反映で自動的に「公」になります。', '休み 公休 休日 オフ'],
+    ['シフト', '有給はどこで入れる？', 'スタッフは希望表では出せません。管理者が②月シフトのマスに「有」と入れます。', '有給 有休 休暇'],
+    ['シフト', '時刻はどう入れる？', 'マスに 9:00、9.00、9 のどれでも入れられます。社員は出勤を入れると、退勤が早見表から自動で入ります。', '入力 時間 書き方 出勤 退勤'],
+    ['シフト', '公休数の ✕ は何？', 'その人の公休の日数が、労通休み（月の公休の数）と合っていない印です。「✕ +2」なら2日多い、「✕ -1」なら1日足りません。', 'バツ 判定 公休数 労通 合わない'],
+    ['スタッフ', 'スタッフが暗証番号を忘れた', '①の一覧でその人を押し、「管理項目・状態」で番号を見て伝えます。「0000に戻す」もできます。', '暗証番号 パスワード 忘れた わからない'],
+    ['スタッフ', 'スタッフは暗証番号を変えられる？', '変えられます。自分のページの「暗証番号を変える」で、いまの番号を入れてから新しい4桁を2回入れます。はじめは全員 0000 です。', '暗証番号 変更 0000 初期'],
+    ['スタッフ', '電話で聞いた希望を代わりに入れたい', '①の一覧でその人を押し、「希望の中身」で入れて保存します。本人の画面には「管理者が修正」と出ます。', '代理 代わりに 入力 電話 未提出'],
+    ['スタッフ', '期限後に希望を変えたいと言われた', 'スタッフは期限の翌日から直せません。管理者がその人の行から代わりに直します。', '期限後 締め切り後 変更 修正'],
+    ['スタッフ', 'スタッフにメモを伝えたい', '①の一覧でその人を押し、メモを書いて保存します。本人の画面に「管理者からのメモ」として出ます。', 'メモ 連絡 伝える メッセージ'],
+    ['スタッフ', '入社・退職した人がいる', '設定 → 名簿で追加・休止します。管理番号は1〜10が社員枠です。番号を変えた・休止した人の今月の月シフトのマスは消えます（確認が出ます）。', '入社 退職 新人 名簿 追加 削除 休止'],
+    ['困った時', '「ほかの人が保存中です」と出た', '2人が同時に保存すると順番待ちになります。数秒待ってからもう一度押してください。', 'エラー 保存できない 待つ'],
+    ['困った時', '管理者のPINを忘れた・変えたい', '変えるのは 設定 → そのほか → 管理者PIN。忘れた時は、アプリの持ち主（専用Googleアカウント）に確かめてもらいます。', 'PIN パスワード 忘れた 変更'],
+    ['困った時', '画面が開かない・読み込みが終わらない', '電波の良い場所でもう一度開いてください。20秒たっても開かない時は「もう一度読み込む」を押します。', '開かない 読み込み 遅い 表示されない']
+  ];
+
+  // 言い換え（ふだんの言葉 → 中の言葉）
+  var SYN = { '休み': '公 公休', '休日': '公 公休', 'オフ': '公 公休', '有休': '有給', 'パスワード': '暗証番号 PIN', 'パス': '暗証番号 PIN', 'エクセル': 'Excel', '出力': '書き出し', 'ダウンロード': '書き出し', '締切': '期限', '締め切り': '期限', '取り消し': '戻す', '間違えた': '戻す', '忘れ': '忘れた', 'わからない': '忘れた', '配る': '配布', '送る': '配布', 'ライン': 'LINE', '新人': '入社', 'やめた': '退職', '辞めた': '退職' };
+
+  function norm(s) {
+    return String(s).toLowerCase()
+      .replace(/[Ａ-Ｚａ-ｚ０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[ァ-ン]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); })
+      .replace(/[\s、。？！?!・「」（）()／/：:]+/g, ' ').trim();
+  }
+  function grams(s) { var out = {}; s = s.replace(/ /g, ''); for (var i = 0; i < s.length - 1; i++) out[s.slice(i, i + 2)] = 1; if (s.length === 1) out[s] = 1; return out; }
+  function expand(q) { var add = []; Object.keys(SYN).forEach(function (k) { if (q.indexOf(k) >= 0) add.push(SYN[k]); }); return q + ' ' + add.join(' '); }
+  var index = QA.map(function (r) { var text = norm(r[1] + ' ' + r[2] + ' ' + r[3] + ' ' + r[0]); return { cat: r[0], q: r[1], a: r[2], text: text, g: grams(text), qg: grams(norm(r[1] + ' ' + r[3])) }; });
+
+  function score(item, nq) {
+    var qg = grams(nq), keys = Object.keys(qg); if (!keys.length) return 0;
+    var hit = 0, hitQ = 0;
+    keys.forEach(function (k) { if (item.g[k]) hit++; if (item.qg[k]) hitQ++; });
+    var words = nq.split(' ').filter(Boolean), whole = words.filter(function (w) { return w.length > 1 && item.text.indexOf(w) >= 0; }).length;
+    return hit / keys.length + 0.6 * hitQ / keys.length + 0.4 * whole;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function highlight(text, raw) {
+    var words = norm(raw).split(' ').filter(function (w) { return w.length > 1; });
+    var h = esc(text);
+    words.forEach(function (w) { var safe = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); h = h.replace(new RegExp(safe, 'gi'), function (m) { return '<mark>' + m + '</mark>'; }); });
+    return h;
+  }
+  var qEl = document.getElementById('q'), list = document.getElementById('qa'), count = document.getElementById('count');
+  function render() {
+    var raw = qEl.value.trim(), nq = norm(expand(raw));
+    var items = index.map(function (it) { return { it: it, s: raw ? score(it, nq) : 1 }; }).filter(function (x) { return x.s >= 0.35; });
+    if (raw) items.sort(function (a, b) { return b.s - a.s; });
+    count.textContent = raw ? (items.length ? items.length + '件見つかりました（近い順）' : '') : '全' + index.length + '件';
+    if (!items.length) { list.innerHTML = '<div class="empty">見つかりませんでした。言葉を短くするか、別の言い方で試してください（例：「休み」「Excel」「暗証番号」）。上の「困った時」の表もご覧ください。</div>'; return; }
+    list.innerHTML = items.map(function (x, i) {
+      return '<details' + (raw && i === 0 ? ' open' : '') + '><summary>' + highlight(x.it.q, raw) + '<span class="cat">' + esc(x.it.cat) + '</span></summary><div class="a"><p>' + highlight(x.it.a, raw) + '</p></div></details>';
+    }).join('');
+  }
+  qEl.addEventListener('input', render);
+  var chips = ['暗証番号を忘れた', '休みを入れたい', '有給', 'Excelに書き出す', '期限を過ぎた', '元に戻したい', '入社・退職'];
+  document.getElementById('chips').innerHTML = chips.map(function (c) { return '<button type="button">' + esc(c) + '</button>'; }).join('');
+  document.getElementById('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; qEl.value = b.textContent; render(); qEl.focus(); });
+  document.getElementById('copy-url').addEventListener('click', function () {
+    var t = document.getElementById('app-url').textContent, btn = this;
+    function done() { btn.textContent = 'コピーしました'; setTimeout(function () { btn.textContent = 'URLをコピー'; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt('コピーしてください', t); });
+    else window.prompt('コピーしてください', t);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
