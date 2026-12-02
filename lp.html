@@ -49,6 +49,14 @@ h1, h2, h3, .lead, .sec-lead, .step p, .tile p { word-break: auto-phrase; }
 .btn:active { transform: scale(.97); }
 .btn-main { background: var(--green); color: #fff; }
 .btn-main:hover { background: var(--green-deep); }
+/* 「今すぐ使う」：光が流れ、ふわっと呼吸し、矢印が前へ進む */
+.btn-go { position: relative; overflow: hidden; padding: 0 26px 0 30px; animation: breathe 2.6s var(--ease) infinite; }
+.btn-go::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.45) 50%, transparent 75%); transform: translateX(-120%); animation: sweep 2.6s var(--ease) infinite; }
+.btn-go .arr { animation: nudge 1.3s var(--ease) infinite; }
+.btn-go:hover .arr { animation-duration: .7s; }
+@keyframes breathe { 0%, 100% { box-shadow: 0 8px 22px -10px rgba(30,154,60,.55), 0 0 0 0 rgba(165,196,26,.0); transform: scale(1); } 50% { box-shadow: 0 14px 30px -10px rgba(30,154,60,.65), 0 0 0 8px rgba(165,196,26,.18); transform: scale(1.03); } }
+@keyframes sweep { 0%, 35% { transform: translateX(-120%); } 75%, 100% { transform: translateX(120%); } }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
 .btn-link { color: var(--green); }
 .btn-link::after { content: "›"; font-size: 22px; line-height: 1; transform: translateY(-1px); }
 .btn:focus-visible, .nav .open:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
@@ -189,7 +197,7 @@ footer { text-align: center; color: var(--sub); font-size: 12px; padding-bottom:
   html { scroll-behavior: auto; }
   .rise, .hero-phone, .s, .step { transition: none !important; opacity: 1 !important; transform: none !important; }
   .s.off { opacity: 0 !important; }
-  .app-icon .ic, .tap, .url-card::after { animation: none; }
+  .app-icon .ic, .url-card::after, .btn-go, .btn-go::before, .btn-go .arr { animation: none; }
 }
 </style>
 </head>
@@ -206,7 +214,7 @@ footer { text-align: center; color: var(--sub); font-size: 12px; padding-bottom:
   <h1 class="rise">シフト希望は、<br><span class="grad"><span class="nw">スマホで、</span><span class="nw">さっと。</span></span></h1>
   <p class="lead rise">紙に書いて、写真を撮って、送る。そのひと手間をなくしました。SPOシフトなら、いつでも手元から希望を出せます。</p>
   <div class="cta-row rise">
-    <a class="btn btn-main" href="https://shift-hub-app.github.io/sp/">SPOシフトを開く</a>
+    <a class="btn btn-main btn-go" href="https://shift-hub-app.github.io/sp/">今すぐ使う<svg class="arr" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn btn-link" href="#add">ホーム画面に追加する</a>
   </div>
   <a class="phone-link" href="https://shift-hub-app.github.io/sp/" aria-label="SPOシフトを開く">
@@ -228,7 +236,6 @@ footer { text-align: center; color: var(--sub); font-size: 12px; padding-bottom:
       </div>
     </div>
   </div>
-  <span class="tap">タップで開く</span>
   </a>
 </section>
 
