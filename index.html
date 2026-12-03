@@ -283,6 +283,36 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   #view-staff .extra select:first-child { grid-column:1/4; }
   #view-staff .extra .x { grid-column:4;grid-row:1/3; }
 }
+/* お知らせ */
+.notice-card, .notice-row { min-width:0; overflow-wrap:anywhere; }
+.notice-card.important { background:var(--yellow-soft); border-left:4px solid var(--yellow); }
+.notice-card h2 { display:block; }
+.notice-card summary { min-height:44px; padding-block:9px; cursor:pointer; font-weight:700; }
+.notice-card summary:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.notice-important { font-size:12px; background:var(--yellow); color:var(--text); border-radius:6px; padding:2px 6px; }
+.notice-text { margin:6px 0 0; white-space:pre-wrap; }
+.notice-text a { color:var(--primary-dark); }
+#pane-notices { max-width:900px; }
+#pane-notices .btn, .nav[data-pane="notices"] { min-height:44px; }
+#notice-list { list-style:none; padding:0; margin:0 0 12px; }
+.notice-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+.notice-row.selected { border-color:var(--primary); }
+.notice-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:4px; }
+#notice-save-status { margin:0 0 10px; color:var(--muted); overflow-wrap:anywhere; }
+#notice-save-status.error { color:var(--danger); }
+#notice-editor { min-inline-size:0; margin-inline:0; }
+#notice-editor legend { font-weight:700; }
+#notice-editor h3 { font-size:15px; margin-bottom:6px; }
+.notice-fields { display:grid; gap:8px; max-width:580px; }
+.notice-fields label { min-width:0; }
+.notice-fields input:not([type="checkbox"]), .notice-fields textarea, .notice-fields select {
+  display:block; width:100%; min-width:0; max-width:100%; min-height:44px; border:1px solid var(--line);
+  border-radius:8px; background:var(--surface); padding:6px 8px; font-size:16px;
+}
+.notice-fields textarea { resize:vertical; }
+.notice-fields .hint { margin:0; }
+.notice-check { display:inline-flex; min-height:44px; align-items:center; gap:5px; padding-inline:8px; cursor:pointer; }
+.notice-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:8px; }
 #splash { position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#ffffff 40%,var(--lime-soft));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:0 32px;transition:opacity .45s ease; }
 #splash.done { opacity:0;pointer-events:none; }
 #splash-logo { width:min(300px,72vw);height:auto;opacity:.05;filter:blur(8px);transform:scale(.92);transition:opacity .25s ease,filter .25s ease,transform .25s ease; }
@@ -307,8 +337,8 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   document.body.dataset.standalone = standalone ? '1' : '0';
   document.body.dataset.os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'other';
 
-  var allowed = ['apiStaffList', 'apiStaffLogin', 'apiSetStaffPin', 'apiSubmitHope', 'apiPrevBase', 'apiAdminLogin', 'apiAdminBootstrap', 'apiAdminSaveStaff', 'apiSetDeadline', 'apiResetHopes', 'apiReflect', 'apiSaveMonthly', 'apiExportMonthly', 'apiSaveSettings'];
-  var reads = ['apiStaffList', 'apiStaffLogin', 'apiPrevBase', 'apiAdminLogin', 'apiAdminBootstrap', 'apiExportMonthly'];
+  var allowed = ['apiStaffList', 'apiStaffLogin', 'apiSetStaffPin', 'apiSubmitHope', 'apiPrevBase', 'apiAdminLogin', 'apiAdminBootstrap', 'apiAdminSaveStaff', 'apiSetDeadline', 'apiResetHopes', 'apiReflect', 'apiSaveMonthly', 'apiExportMonthly', 'apiSaveSettings', 'apiPublicNotices', 'apiSaveNotices'];
+  var reads = ['apiStaffList', 'apiStaffLogin', 'apiPrevBase', 'apiAdminLogin', 'apiAdminBootstrap', 'apiExportMonthly', 'apiPublicNotices'];
   function request(name, args) {
     if (allowed.indexOf(name) < 0) return Promise.reject(new Error('許可されていない操作です。ページを開き直してください。'));
     var reading = reads.indexOf(name) >= 0;
@@ -396,7 +426,10 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
         <div><h1 id="p-title">12月の希望表</h1>
         <div id="p-sub"></div></div>
       </div>
-      <div class="p-body" id="p-body"></div>
+      <div class="p-body" id="p-scroll">
+        <section id="p-notices" aria-label="お知らせ" hidden></section>
+        <div id="p-body"></div>
+      </div>
       <div class="p-foot" id="p-foot" hidden></div>
     </div>
   </div>
@@ -413,6 +446,7 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
       <button class="nav" type="button" data-pane="collect" aria-current="true">① 希望の回収 <span class="chip warn" id="nav-unsub">0</span></button>
       <button class="nav" type="button" data-pane="weekly" aria-current="false">② 月シフト（反映・微調整）</button>
       <button class="nav later" type="button" data-pane="later" aria-current="false">③ シフト表（後で）</button>
+      <button class="nav" type="button" data-pane="notices" aria-current="false">お知らせ</button>
       <button class="nav" type="button" data-pane="settings" aria-current="false">設定</button>
     </nav>
 
@@ -466,6 +500,44 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
       <div class="card">今のExcelの「シフト」シート（日ごとの時間帯の表）にあたる画面です。<br>当面は、②で書き出した月シフトを今のExcelの「月シフト」に貼れば、「シフト」は今まで通り作られます。</div>
     </div>
 
+    <div class="pane" id="pane-notices" hidden>
+      <div class="pane-head">
+        <div><h2>お知らせ</h2><p>表示場所と期間を設定できます。最大10件。</p></div>
+        <div class="toolbar">
+          <button class="btn" type="button" id="notice-add">＋ 追加</button>
+          <button class="btn primary" type="button" id="notice-save">お知らせを保存</button>
+        </div>
+      </div>
+      <p id="notice-save-status" role="status"></p>
+      <ul id="notice-list"></ul>
+      <fieldset class="card" id="notice-editor" hidden>
+        <legend>お知らせを編集</legend>
+        <div class="notice-fields">
+          <label>見出し（必須・40文字まで）<input id="notice-title" required maxlength="40"></label>
+          <label>本文（500文字まで）<textarea id="notice-body" rows="5" maxlength="500"></textarea></label>
+          <label>表示場所
+            <select id="notice-place" aria-describedby="notice-public-note">
+              <option value="home">ログイン後</option>
+              <option value="login">ログイン画面</option>
+              <option value="both">両方</option>
+            </select>
+          </label>
+          <p class="hint" id="notice-public-note">ログイン画面のお知らせは、このアプリのURLを知っている誰でも読めます。</p>
+          <div class="toolbar">
+            <label class="notice-check"><input type="checkbox" id="notice-visible">表示する</label>
+            <label class="notice-check"><input type="checkbox" id="notice-important">重要</label>
+          </div>
+          <div class="notice-dates">
+            <label>開始日（任意）<input type="date" id="notice-start"></label>
+            <label>終了日（任意）<input type="date" id="notice-end"></label>
+          </div>
+          <p class="hint">開始日と終了日を含みます（日本時間）。</p>
+        </div>
+        <h3>プレビュー</h3>
+        <div id="notice-preview"></div>
+      </fieldset>
+    </div>
+
     <div class="pane" id="pane-settings" hidden>
       <div class="pane-head"><div><h2>設定</h2><p>日常の変更はここで行い、コードを直さなくて済むようにします</p></div></div>
       <div class="card"><h2>対象月</h2><p class="hint">左の対象月で変更できます。変更前に月シフトを保存します。</p></div>
@@ -495,6 +567,66 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   var DAYS = ['日', '月', '火', '水', '木', '金', '土'];
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function escNotice(s) { return esc(s).replace(/'/g, '&#39;'); }
+  function noticeBodyHtml(text) {
+    var out = '', from = 0;
+    var urls = /(?:[a-z][a-z\d+.-]*:\/\/|(?:javascript|data|vbscript):)[^\s<>"'、。！？；：，．「」『』（）［］｛｝〈〉《》【】“”‘’…‥]+/gi;
+    var match;
+    while ((match = urls.exec(text))) {
+      var url = match[0];
+      if (!/^https:\/\//i.test(url)) continue;
+      var pairs = { ')': '(', ']': '[', '}': '{' };
+      var open = { '(': 0, '[': 0, '{': 0 };
+      for (var i = 8; i < url.length; i++) {
+        var c = url[i], opening = pairs[c];
+        if (opening) {
+          if (!open[opening]) {
+            url = url.slice(0, i);
+            urls.lastIndex = match.index + i + 1;
+            break;
+          }
+          open[opening]--;
+        }
+        if (c in open) open[c]++;
+      }
+      url = url.replace(/[.,!?;:]+$/, '');
+      try { if (new URL(url).protocol !== 'https:') continue; }
+      catch (_) { continue; }
+      out += escNotice(text.slice(from, match.index)) + '<a href="' + escNotice(url) + '" target="_blank" rel="noopener noreferrer">' + escNotice(url) + '</a>';
+      from = match.index + url.length;
+    }
+    return out + escNotice(text.slice(from));
+  }
+  function noticeCard(n) {
+    var title = (n.important ? '<span class="notice-important">重要</span> ' : '') + escNotice(n.title);
+    var body = n.body ? '<p class="notice-text">' + noticeBodyHtml(n.body) + '</p>' : '';
+    var attrs = ' class="card notice-card' + (n.important ? ' important' : '') + '"';
+    if (n.body.length > 120 || n.body.split('\n').length > 3) {
+      return '<details' + attrs + '><summary>' + title + '</summary>' + body + '</details>';
+    }
+    return '<article' + attrs + '><h2>' + title + '</h2>' + body + '</article>';
+  }
+  var emptyNotices = [], publicNotices = emptyNotices, shownNotices = emptyNotices, noticeRequest = 0, namesDrawn = false;
+  function paintStaffNotices(value) {
+    var rows = Array.isArray(value) && value.length ? value : emptyNotices;
+    if (rows === shownNotices) return;
+    var section = $('p-notices');
+    section.hidden = !rows.length;
+    section.innerHTML = rows.filter(function (n) { return n.important; })
+      .concat(rows.filter(function (n) { return !n.important; })).map(noticeCard).join('');
+    shownNotices = rows;
+  }
+  function loadPublicNotices() {
+    var request = ++noticeRequest;
+    publicNotices = emptyNotices;
+    paintStaffNotices(emptyNotices);
+    rpc('apiPublicNotices').then(function (rows) {
+      if (request !== noticeRequest || $('view-staff').hidden || pStep !== 'name' || me) return;
+      publicNotices = rows;
+      if (namesDrawn) paintStaffNotices(rows);
+    }).catch(function () { /* お知らせが取れなくても名前一覧は使える。 */ });
+  }
 
   var launch = document.body.dataset, initialReady = false, guideShown = false, namesLoading = false, splashTimer;
   function progress(value) {
@@ -561,6 +693,7 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
 
   var staff = [], allStaff = [], publicStaff = [], me = null, staffPin = '', staffContext = null;
   var settings = { targetYm:'', deadline:'', lookup:LOOKUP, tagOptions:[] };
+  var adminPane = 'collect', savedNotices = [], noticeDraft = [], noticeIndex = -1, noticeSaving = false;
   function rpc(name) {
     var args = Array.prototype.slice.call(arguments, 1);
     return new Promise(function(resolve, reject) {
@@ -586,6 +719,8 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
     if (namesLoading) return;
     namesLoading = true;
     pStep='name'; me=null; staffPin=''; staffContext=null;
+    namesDrawn = false;
+    $('p-scroll').scrollTop = 0;
     $('p-foot').hidden=true; $('p-sub').textContent=''; $('p-body').innerHTML='<p class="muted">読み込み中…</p>';
     if (!initialReady) {
       progress(10); $('splash-retry').hidden = true;
@@ -597,7 +732,9 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
       }, 20000);
     }
     try {
-      publicStaff = await rpc('apiStaffList');
+      var names = rpc('apiStaffList');
+      loadPublicNotices();
+      publicStaff = await names;
       if (!initialReady) progress(85);
       renderPhone();
       // 一覧が描画されたフレームの後に入口へ通知する。
@@ -614,6 +751,11 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   }
   function takeAdmin(data, resetMonthly) {
     settings=data.settings; LOOKUP=settings.lookup; allStaff=data.staff;
+    if (!noticeSaving && !noticesDirty()) {
+      savedNotices = Array.isArray(data.notices) ? data.notices : [];
+      resetNoticeDraft();
+      if (adminPane === 'notices') renderNoticeEditor();
+    }
     staff=data.staff.filter(function(s){return s.active;}).map(function(s) {
       var h=data.hopes.find(function(h){return h.staffId===s.id;});
       return Object.assign({},s,h || emptyHope(),{submitted:h ? h.submittedAt:'',history:data.history.filter(function(h){return h.staffId===s.id;})});
@@ -690,12 +832,19 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
     fitStaffViewport();
     $('view-staff').hidden = v !== 'staff'; $('view-admin').hidden = v !== 'admin';
     $('sw-staff').setAttribute('aria-pressed', v === 'staff'); $('sw-admin').setAttribute('aria-pressed', v === 'admin');
-    if (v === 'admin') { setMonth(settings.targetYm); showDeadline(); renderCollect(); }
+    if (v === 'admin') { noticeRequest++; setMonth(settings.targetYm); showDeadline(); renderCollect(); }
     else if (initialReady) showHomeGuide();
   }
-  $('sw-staff').onclick = function () { showView('staff'); loadNames(); };
+  $('sw-staff').onclick = function () {
+    var returning = !$('view-admin').hidden;
+    if (returning && !leaveNotices()) return;
+    showView('staff');
+    if (returning && namesLoading && pStep === 'name') loadPublicNotices();
+    else loadNames();
+  };
   var pinOk = false, PIN = '';
   $('sw-admin').onclick = function () {
+    if (!$('view-admin').hidden && adminPane === 'notices') return;
     if (pinOk) { action(this,async function(){ await flushMonthly(); takeAdmin(await rpc('apiAdminBootstrap',PIN),false); showView('admin'); }); return; }
     var root = $('modal-root');
     root.innerHTML = '<div class="modal-back"><form class="modal" id="pin-form" role="dialog" aria-label="管理者PIN" style="width:min(340px,100%);text-align:center">' +
@@ -725,6 +874,7 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   function memoCard() { return me && me.memo ? '<div class="card" style="border-left:4px solid var(--yellow)"><h2>管理者からのメモ</h2><p style="margin:4px 0 0;white-space:pre-wrap">' + esc(me.memo) + '</p></div>' : ''; }
   function renderPhone() {
     var body = $('p-body'), foot = $('p-foot');
+    paintStaffNotices(pStep === 'name' ? publicNotices : staffContext && staffContext.notices);
     if (pStep === 'name') {
       foot.hidden = true;
       body.innerHTML = '<div class="card"><h2>あなたの名前を選んでください</h2><p class="hint">名前を選んで、4桁の暗証番号を入れてください</p>' +
@@ -736,11 +886,12 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
         }).join('');
       };
       draw();
+      namesDrawn = true;
       $('p-search').oninput = draw;
       $('p-names').onclick = function (ev) {
         var b = ev.target.closest('button'); if (!b) return;
         var s = publicStaff.find(function(s){return s.id===b.dataset.id;});
-        var enter=function(){draft=cloneHope(me);pStep='form';renderPhone();};
+        var enter=function(){draft=cloneHope(me);pStep='form';renderPhone();$('p-scroll').scrollTop=0;};
         pinDialog(s.name+' さん', '暗証番号（4桁）を入れてください。<br>はじめは全員 <b>0000</b> です（自分のページで変えられます）',
           async function(v) {
             var data=await rpc('apiStaffLogin',s.id,v);staffPin=v;
@@ -850,14 +1001,14 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
         else if (draft.extra.some(function (e) { return e.day === d; })) { toast('その日は「他に出勤できる日」に入っています'); return; }
         else draft.off.push(d);
         draft.off.sort(function (a, b2) { return a - b2; });
-        var top = $('p-body').scrollTop; renderPhone(); $('p-body').scrollTop = top;
+        var top = $('p-scroll').scrollTop; renderPhone(); $('p-scroll').scrollTop = top;
       };
     });
     $('p-send').onclick = function () {
       for (var d = 0; d < 7; d++) { var b = draft.base[d]; if (b && (!b.in || !b.out)) { toast(DAYS[d] + '曜の時間を選んでください'); return; } if (b && toMin(b.out) <= toMin(b.in)) { toast(DAYS[d] + '曜：退勤は出勤より後にしてください'); return; } }
       action(this,async function(){
         takeMine(await rpc('apiSubmitHope',me.id,staffPin,cloneHope(draft)));
-        draft=cloneHope(me);pStep='done';renderPhone();$('p-body').scrollTop=0;
+        draft=cloneHope(me);pStep='done';renderPhone();$('p-scroll').scrollTop=0;
       });
     };
   }
@@ -896,13 +1047,134 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
 
   // ================= 管理者 =================
   var filter = 'all';
+  var noticePlaces = { login:'ログイン画面', home:'ログイン後', both:'両方' };
+  var noticeFields = ['title', 'body', 'place', 'start', 'end', 'important', 'visible'];
+  function noticesDirty() { return JSON.stringify(noticeDraft) !== JSON.stringify(savedNotices); }
+  function resetNoticeDraft() {
+    noticeDraft = savedNotices.map(function (n) { return Object.assign({}, n); });
+    noticeIndex = -1;
+  }
+  function leaveNotices() {
+    if (adminPane !== 'notices') return true;
+    if (noticeSaving) { toast('お知らせの保存が終わってから切り替えてください'); return false; }
+    if (noticesDirty() && !window.confirm('お知らせの未保存の変更を破棄しますか？')) return false;
+    resetNoticeDraft();
+    return true;
+  }
+  function noticeStatus(message, error) {
+    var status = $('notice-save-status');
+    status.textContent = message;
+    status.classList.toggle('error', !!error);
+  }
+  function renderNoticeList() {
+    var today = new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Tokyo' }).format(new Date());
+    $('notice-list').innerHTML = noticeDraft.length ? noticeDraft.map(function (n, i) {
+      var state = !n.visible ? '非表示' : n.start && n.start > today ? '期間前' : n.end && n.end < today ? '終了' : '表示中';
+      var title = n.title.trim() || '見出し未入力';
+      var period = n.start || n.end ? (n.start || '指定なし') + ' 〜 ' + (n.end || '指定なし') : '期間指定なし';
+      function button(action, label, disabled) {
+        return '<button class="btn' + (action === 'delete' ? ' danger' : '') + '" type="button" data-action="' + action + '" data-i="' + i +
+          '" aria-label="' + escNotice(title + 'を' + label) + '"' + (noticeSaving || disabled ? ' disabled' : '') + '>' + label + '</button>';
+      }
+      return '<li class="card notice-row' + (i === noticeIndex ? ' selected' : '') + '"><div><strong>' + escNotice(title) + '</strong>' +
+        '<div class="small muted notice-meta">' + esc(noticePlaces[n.place]) + '<span>' + esc(period) + '</span><span class="chip ' +
+        (state === '表示中' ? 'ok' : 'none') + '">' + state + '</span></div></div><div class="toolbar">' +
+        button('edit', '編集') + button('up', '上へ', i === 0) + button('down', '下へ', i === noticeDraft.length - 1) +
+        button('delete', '削除') + '</div></li>';
+    }).join('') : '<li class="muted">お知らせはまだありません。「追加」から作成できます。</li>';
+    $('notice-add').disabled = noticeSaving || noticeDraft.length >= 10;
+    $('notice-save').disabled = noticeSaving || !noticesDirty();
+    $('notice-editor').disabled = noticeSaving;
+  }
+  function renderNoticePreview(n) {
+    $('notice-preview').innerHTML = noticeCard(Object.assign({}, n, { title:n.title.trim() || '見出し未入力' }));
+  }
+  function renderNoticeEditor() {
+    renderNoticeList();
+    var n = noticeDraft[noticeIndex];
+    $('notice-editor').hidden = !n;
+    noticeStatus(noticesDirty() ? '未保存の変更があります' : '保存済み');
+    if (!n) return;
+    noticeFields.forEach(function (key) {
+      var input = $('notice-' + key);
+      if (key === 'important' || key === 'visible') input.checked = n[key];
+      else input.value = n[key];
+    });
+    renderNoticePreview(n);
+  }
+  noticeFields.forEach(function (key) {
+    $('notice-' + key).oninput = function () {
+      var n = noticeDraft[noticeIndex];
+      if (!n || noticeSaving) return;
+      n[key] = key === 'important' || key === 'visible' ? this.checked : this.value;
+      renderNoticeList();
+      renderNoticePreview(n);
+      noticeStatus(noticesDirty() ? '未保存の変更があります' : '保存済み');
+    };
+  });
+  $('notice-add').onclick = function () {
+    if (noticeSaving || noticeDraft.length >= 10) return;
+    noticeIndex = noticeDraft.push({ title:'', body:'', place:'home', important:false, visible:true, start:'', end:'' }) - 1;
+    renderNoticeEditor();
+    $('notice-title').focus();
+  };
+  $('notice-list').onclick = function (event) {
+    var button = event.target.closest('button[data-action]');
+    if (!button || button.disabled || noticeSaving) return;
+    var i = +button.dataset.i, type = button.dataset.action, n = noticeDraft[i];
+    if (!n) return;
+    if (type === 'edit') {
+      noticeIndex = i;
+      renderNoticeEditor();
+      $('notice-title').focus();
+      return;
+    }
+    var selected = noticeDraft[noticeIndex];
+    if (type === 'delete') {
+      if (!window.confirm('「' + (n.title.trim() || '見出し未入力') + '」を削除しますか？ 保存すると反映されます。')) return;
+      noticeDraft.splice(i, 1);
+    } else {
+      var next = i + (type === 'up' ? -1 : 1);
+      if (next < 0 || next >= noticeDraft.length) return;
+      noticeDraft.splice(i, 1);
+      noticeDraft.splice(next, 0, n);
+    }
+    noticeIndex = noticeDraft.indexOf(selected);
+    renderNoticeEditor();
+    var row = Math.min(type === 'delete' ? i : next, noticeDraft.length - 1);
+    var focus = $('notice-list').querySelector('[data-i="' + row + '"][data-action="edit"]');
+    (focus || $('notice-add')).focus();
+  };
+  $('notice-save').onclick = async function () {
+    if (noticeSaving || !noticesDirty()) return;
+    noticeSaving = true;
+    renderNoticeList();
+    noticeStatus('保存中…');
+    try {
+      var rows = await rpc('apiSaveNotices', PIN, noticeDraft);
+      var selected = noticeIndex;
+      savedNotices = rows;
+      resetNoticeDraft();
+      noticeIndex = selected;
+      renderNoticeEditor();
+      toast('お知らせを保存しました');
+    } catch (e) {
+      noticeStatus('保存できませんでした。' + (e.message || String(e)), true);
+    } finally {
+      noticeSaving = false;
+      renderNoticeList();
+    }
+  };
   function showPane(p) {
     if(monthlyBusy) return;
-    ['collect', 'weekly', 'later', 'settings'].forEach(function (k) { $('pane-' + k).hidden = k !== p; });
+    if (p !== adminPane && !leaveNotices()) return;
+    adminPane = p;
+    ['collect', 'weekly', 'later', 'notices', 'settings'].forEach(function (k) { $('pane-' + k).hidden = k !== p; });
     document.querySelectorAll('.nav').forEach(function (n) { n.setAttribute('aria-current', n.dataset.pane === p); });
     if (p === 'collect') renderCollect();
     if (p === 'weekly') renderGrid();
     if (p === 'settings') renderSettings();
+    if (p === 'notices') renderNoticeEditor();
   }
   document.querySelectorAll('.nav').forEach(function (n) { n.onclick = function () { showPane(n.dataset.pane); }; });
   $('btn-copyurl').onclick = function() { action(this,async function(){
@@ -1207,7 +1479,7 @@ body.staff-mode { position:fixed;top:var(--sp-viewport-top,0px);left:0;width:100
   }
   function setMonthlyBusy(value){$('grid').inert=value;['btn-reflect','btn-export','btn-undo','btn-redo','btn-undo-all','target-ym'].forEach(function(id){$(id).disabled=value;});}
   $('save-retry').onclick=function(){action(this,flushMonthly);};
-  window.addEventListener('beforeunload',function(ev){if(saveVersion!==savedVersion){ev.preventDefault();ev.returnValue='';}});
+  window.addEventListener('beforeunload',function(ev){if(saveVersion!==savedVersion || noticesDirty()){ev.preventDefault();ev.returnValue='';}});
 
   async function saveSettings(patch,button) {
     if(monthlyBusy) { toast('月シフトの処理が終わってから変更してください');return; }
